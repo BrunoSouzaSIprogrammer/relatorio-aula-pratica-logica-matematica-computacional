@@ -1,0 +1,12 @@
+# Dependências do projeto
+# Diagrama de Blocos — Cálculo de Média e Avaliação de Desempenho Escolar
+# Aluno: Bruno Cardoso De Oliveira Souza | RA: 8447403702
+
+# Geração do Diagrama de Blocos em alta resolução (300 DPI)
+Pillow>=10.0.0
+
+# Geração do Relatório Acadêmico em PDF
+reportlab>=4.0.0
+
+# Geração do Relatório Acadêmico em DOCX
+python-docx>=1.0.0

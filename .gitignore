@@ -1,0 +1,49 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+
+# === Ambientes Virtuais ===
+.venv/
+venv/
+env/
+ENV/
+
+# === IDE / Editores ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+
+# === Jupyter Notebooks ===
+.ipynb_checkpoints/
+*.ipynb
+
+# === Logs e relatórios temporários ===
+*.log
+*.tmp
+
+# === Arquivos de travamento de Office (Word/Excel) ===
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# === Arquivos originais do enunciado (apenas para uso local) ===
+1673629399948.pdf
+
+# === Cobertura de testes ===
+.coverage
+htmlcov/
+.pytest_cache/
