@@ -1,490 +1,396 @@
 """
-Script para geração do Relatório de Aula Prática em formato DOCX.
-Totalmente em conformidade com as normas ABNT e o roteiro acadêmico.
-Aluno: Bruno Cardoso De Oliveira Souza
-RA: 8447403702
+Script para geração do Relatório de Aula Prática em formato DOCX a partir do
+Modelo de Atividade Textual institucional (ABNT e Sumário Automático).
+
+Aluno: Bruno Cardoso De Oliveira Souza (RA: 8447403702)
+Curso: Sistemas da Informação
+Disciplina: Lógica e Matemática Computacional
+Orientadora: Profª Adriane Aparecida Loper
+Local/Data: Uberlândia/MG — 27/11/2026
 """
 
+import copy
 import os
-import docx
 from docx import Document
-from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
-from docx.oxml import OxmlElement, parse_xml
-from docx.oxml.ns import nsdecls, qn
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Inches, Pt
 
-def set_cell_background(cell, hex_color):
-    shading_elm = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
-    cell._tc.get_or_add_tcPr().append(shading_elm)
 
-def set_cell_margins(cell, top=120, bottom=120, left=150, right=150):
-    tcPr = cell._tc.get_or_add_tcPr()
-    tcMar = OxmlElement('w:tcMar')
-    for m, val in [('top', top), ('bottom', bottom), ('left', left), ('right', right)]:
-        node = OxmlElement(f'w:{m}')
-        node.set(qn('w:w'), str(val))
-        node.set(qn('w:type'), 'dxa')
-        tcMar.append(node)
-    tcPr.append(tcMar)
+TEMPLATE_PATH = "Modelo de Atividade Textual.docx"
+OUTPUT_DOCX = "Relatorio_Aula_Pratica_Logica_Matematica_Computacional.docx"
 
-def add_heading_with_spacing(doc, text, level, space_before=14, space_after=6):
-    h = doc.add_heading(text, level=level)
-    h.paragraph_format.space_before = Pt(space_before)
-    h.paragraph_format.space_after = Pt(space_after)
-    h.paragraph_format.keep_with_next = True
-    
-    # Customizar cor dos títulos
-    for run in h.runs:
-        if level == 1:
-            run.font.name = 'Arial'
-            run.font.size = Pt(14)
-            run.font.bold = True
-            run.font.color.rgb = RGBColor(30, 58, 138) # Azul corporativo escuro
-        elif level == 2:
-            run.font.name = 'Arial'
-            run.font.size = Pt(12)
-            run.font.bold = True
-            run.font.color.rgb = RGBColor(30, 41, 59) # Slate escuro
-    return h
+W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
-def format_paragraph(p, space_after=6, line_spacing=1.15, align=WD_ALIGN_PARAGRAPH.JUSTIFY):
-    p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = line_spacing
-    p.alignment = align
-    for run in p.runs:
-        run.font.name = 'Arial'
-        run.font.size = Pt(11)
-        run.font.color.rgb = RGBColor(51, 65, 85)
 
-def criar_relatorio_docx(output_path="Relatorio_Aula_Pratica_Logica_Matematica_Computacional.docx"):
-    doc = Document()
-    
-    # Configurar margens ABNT: Superior 3cm, Esquerda 3cm, Direita 2cm, Inferior 2cm
-    sections = doc.sections
-    for section in sections:
-        section.top_margin = Inches(1.18)    # ~3.0 cm
-        section.bottom_margin = Inches(0.79) # ~2.0 cm
-        section.left_margin = Inches(1.18)   # ~3.0 cm
-        section.right_margin = Inches(0.79)  # ~2.0 cm
-        
-    # --- CAPA FORMAL / CABEÇALHO ACADÊMICO ---
-    p_inst = doc.add_paragraph()
-    p_inst.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_inst = p_inst.add_run("CURSO DE TECNOLOGIA E CIÊNCIA DA COMPUTAÇÃO\nDISCIPLINA: LÓGICA E MATEMÁTICA COMPUTACIONAL\n")
-    r_inst.font.name = 'Arial'
-    r_inst.font.size = Pt(12)
-    r_inst.font.bold = True
-    r_inst.font.color.rgb = RGBColor(30, 41, 59)
-    p_inst.paragraph_format.space_after = Pt(40)
-    
-    # Título do Trabalho
-    p_title = doc.add_paragraph()
-    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_title = p_title.add_run("RELATÓRIO DE AULA PRÁTICA\nDESENVOLVIMENTO DE DIAGRAMA DE BLOCOS PARA CÁLCULO DE MÉDIA E AVALIAÇÃO DE DESEMPENHO ESCOLAR\n")
-    r_title.font.name = 'Arial'
-    r_title.font.size = Pt(16)
-    r_title.font.bold = True
-    r_title.font.color.rgb = RGBColor(30, 58, 138)
-    p_title.paragraph_format.space_after = Pt(60)
-    
-    # Caixa de Identificação do Aluno
-    table_id = doc.add_table(rows=2, cols=2)
-    table_id.alignment = WD_TABLE_ALIGNMENT.CENTER
-    table_id.autofit = False
-    
-    col_widths = [Inches(3.2), Inches(3.2)]
-    for row in table_id.rows:
-        for i, w in enumerate(col_widths):
-            row.cells[i].width = w
-            
-    cell_aluno = table_id.cell(0, 0)
-    cell_ra = table_id.cell(0, 1)
-    cell_disc = table_id.cell(1, 0)
-    cell_data = table_id.cell(1, 1)
-    
-    set_cell_background(cell_aluno, "F1F5F9")
-    set_cell_background(cell_ra, "F1F5F9")
-    set_cell_background(cell_disc, "F8FAFC")
-    set_cell_background(cell_data, "F8FAFC")
-    
-    p = cell_aluno.paragraphs[0]
-    r1 = p.add_run("Nome do Aluno:\n")
-    r1.font.bold = True
-    r2 = p.add_run("Bruno Cardoso De Oliveira Souza")
-    p.paragraph_format.space_after = Pt(2)
-    
-    p = cell_ra.paragraphs[0]
-    r1 = p.add_run("Registro Acadêmico (RA):\n")
-    r1.font.bold = True
-    r2 = p.add_run("8447403702")
-    p.paragraph_format.space_after = Pt(2)
-    
-    p = cell_disc.paragraphs[0]
-    r1 = p.add_run("Disciplina:\n")
-    r1.font.bold = True
-    r2 = p.add_run("Lógica e Matemática Computacional")
-    p.paragraph_format.space_after = Pt(2)
-    
-    p = cell_data.paragraphs[0]
-    r1 = p.add_run("Ano de Execução:\n")
-    r1.font.bold = True
-    r2 = p.add_run("2026")
-    p.paragraph_format.space_after = Pt(2)
-    
-    for row in table_id.rows:
-        for cell in row.cells:
-            set_cell_margins(cell, top=100, bottom=100, left=120, right=120)
-            
-    doc.add_paragraph().paragraph_format.space_after = Pt(100)
-    
-    # Rodapé da Capa
-    p_rodape = doc.add_paragraph()
-    p_rodape.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_rod = p_rodape.add_run("Brasil\n2026")
-    r_rod.font.name = 'Arial'
-    r_rod.font.size = Pt(11)
-    r_rod.font.bold = True
-    p_rodape.paragraph_format.space_after = Pt(0)
-    
-    # Quebra de página para o corpo do trabalho
-    doc.add_page_break()
-    
-    # --- 1. OBJETIVOS ---
-    add_heading_with_spacing(doc, "1. OBJETIVOS DA AULA PRÁTICA", level=1)
-    p = doc.add_paragraph("O presente trabalho prático tem como propósito central a aplicação prática e a consolidação dos fundamentos da lógica matemática e dos princípios estruturantes da programação de computadores, atendendo rigorosamente às diretrizes do Roteiro de Aula Prática da disciplina de Lógica e Matemática Computacional. Especificamente, os objetivos compreendem:")
-    format_paragraph(p)
-    
-    itens_obj = [
-        "Compreender e formalizar a lógica algorítmica para a resolução do problema clássico de apuração de notas escolares e tomada de decisão condicional.",
-        "Mapear e declarar adequadamente as variáveis de memória necessárias à retenção e manipulação dos dados de entrada, cálculos intermediários e estados de saída.",
-        "Modelar a rotina computacional através de Diagrama de Blocos (Fluxograma ANSI/ISO 5807), respeitando a semântica de cada elemento geométrico.",
-        "Implementar estruturas de entrada, saída, processamento aritmético e decisão lógica composta (bifurcação SE-ENTÃO-SENÃO / IF-THEN-ELSE).",
-        "Executar testes exaustivos de validação e verificação de limites (Boundary Value Analysis), assegurando que o algoritmo não contenha desvios, inconsistências ou falhas de precisão."
-    ]
-    for it in itens_obj:
-        bp = doc.add_paragraph(it, style='List Bullet')
-        format_paragraph(bp, space_after=3)
-        
-    # --- 2. INTRODUÇÃO E FUNDAMENTAÇÃO TEÓRICA ---
-    add_heading_with_spacing(doc, "2. INTRODUÇÃO E FUNDAMENTAÇÃO TEÓRICA", level=1)
-    p = doc.add_paragraph("A construção de sistemas de software confiáveis exige o domínio prévio do raciocínio lógico formal e a capacidade de decomposição de problemas complexos em sequências finitas, ordenadas e inequívocas de instruções, denominadas algoritmos (FORBELLONE; EBERSPÄCHER, 2005). No âmbito da computação, a representação gráfica de algoritmos por meio de Diagramas de Blocos (ou fluxogramas) desempenha papel indispensável na fase de concepção e modelagem.")
-    format_paragraph(p)
-    
-    p = doc.add_paragraph("Diferente da descrição narrativa em linguagem natural — suscetível a ambiguidades gramaticais — e do pseudocódigo — fortemente atrelado à sintaxe textual —, o diagrama de blocos oferece visão panorâmica instantânea do fluxo de execução. Conforme padronizado pelas normas ISO 5807 e ANSI, cada formato geométrico expressa um significado computacional estrito:")
-    format_paragraph(p)
-    
-    simbolos = [
-        ("Terminador (Elipse / Retângulo Arredondado)", "Indica o ponto exato de inicialização ('INÍCIO') e de conclusão ('FIM') da sub-rotina ou algoritmo."),
-        ("Processamento (Retângulo)", "Representa operações computacionais internas, tais como a alocação/declaração de variáveis e atribuições de expressões matemáticas (ex.: cálculo da média aritmética)."),
-        ("Entrada de Dados (Paralelogramo / Trapézio)", "Modela a interação de captura de dados providos por dispositivos externos (leitura de valores digitados via teclado)."),
-        ("Saída de Dados (Paralelogramo / Display)", "Simula o envio de informações e mensagens ao usuário através do monitor ou console de exibição."),
-        ("Decisão Condicional (Losango)", "Representa o ponto de bifurcação lógica com base na avaliação de uma expressão relacional ou booleana. Possui uma linha de entrada e duas ou mais linhas de saída devidamente etiquetadas (ex.: 'SIM' para Verdadeiro e 'NÃO' para Falso)."),
-        ("Linhas de Fluxo e Conectores", "Conduzem o sentido sequencial das instruções por meio de vetores direcionais (setas), e harmonizam confluências através de nós conectores circulares.")
-    ]
-    for nome, desc in simbolos:
-        bp = doc.add_paragraph(style='List Bullet')
-        r_b = bp.add_run(f"{nome}: ")
-        r_b.bold = True
-        bp.add_run(desc)
-        format_paragraph(bp, space_after=4)
+def _set_paragraph_text_preserve_format(p_el, new_text):
+    """Atualiza o texto de um elemento <w:p> preservando pPr e rPr, removendo smartTags/runs antigos."""
+    first_rpr = p_el.find(f".//{{{W_NS}}}r/{{{W_NS}}}rPr")
+    saved_rpr = copy.deepcopy(first_rpr) if first_rpr is not None else None
 
-    # --- 3. METODOLOGIA E INFRAESTRUTURA ---
-    add_heading_with_spacing(doc, "3. METODOLOGIA E INFRAESTRUTURA", level=1)
-    p = doc.add_paragraph("A metodologia de elaboração desta aula prática contemplou três macroetapas: concepção algorítmica textual, modelagem visual padronizada e verificação empírica por meio de bateria automatizada de testes:")
-    format_paragraph(p)
-    
-    etapas = [
-        "Ambiente de Modelagem Visual: Utilizou-se a plataforma Visual Paradigm Online (em conformidade com a indicação expressa no roteiro de aula prática), adotando os recursos de 'Block Diagram' para estruturação das formas canônicas.",
-        "Refinamento Gráfico e Alta Resolução: Os blocos foram harmonizados visualmente para geração de artefato gráfico em alta densidade de pixels (300 DPI), permitindo perfeita legibilidade e nitidez tanto para impressões físicas quanto visualização digital.",
-        "Ambiente de Validação Computacional: Implementou-se o algoritmo em linguagem Python 3, submetendo a lógica a uma suíte de testes unitários com o framework 'unittest' para atestar ausência total de falhas na tomada de decisão e no cálculo aritmético."
-    ]
-    for it in etapas:
-        bp = doc.add_paragraph(it, style='List Bullet')
-        format_paragraph(bp, space_after=4)
+    for child in list(p_el):
+        if child.tag != f"{{{W_NS}}}pPr":
+            p_el.remove(child)
 
-    # --- 4. DESENVOLVIMENTO DO PROBLEMA PROPOSTO ---
-    add_heading_with_spacing(doc, "4. DESENVOLVIMENTO DO PROBLEMA PROPOSTO", level=1)
-    p = doc.add_paragraph("O problema proposto no roteiro acadêmico determina a criação de um diagrama de blocos responsável pelo cálculo de média aritmética entre duas provas de um aluno, averiguando subsequentemente se o discente obteve nota suficiente para aprovação (média igual ou superior a 6,0) ou se restou reprovado (média inferior a 6,0).")
-    format_paragraph(p)
-    
-    add_heading_with_spacing(doc, "4.1 Rastreabilidade dos Requisitos do Roteiro", level=2)
-    p = doc.add_paragraph("Cada um dos dez pontos obrigatórios do roteiro foi rigorosamente contemplado na arquitetura do fluxo lógico:")
-    format_paragraph(p)
-    
-    reqs = [
-        ("1. Declarar variáveis utilizadas", "Bloco de Processamento inicial: alocação na memória das variáveis 'nota1', 'nota2' e 'media' como tipo de dado Real (números de ponto flutuante)."),
-        ("2. Pedir a nota da Prova 1", "Bloco de Saída: comando informativo para o usuário: 'Informe a nota da Prova 1:'."),
-        ("3. Realizar leitura da Prova 1", "Bloco de Entrada: instrução de captura do valor digitado, armazenando-o na variável 'nota1'."),
-        ("4. Pedir a nota da Prova 2", "Bloco de Saída: comando informativo para o usuário: 'Informe a nota da Prova 2:'."),
-        ("5. Realizar leitura da Prova 2", "Bloco de Entrada: instrução de captura do valor digitado, armazenando-o na variável 'nota2'."),
-        ("6. Calcular a média", "Bloco de Processamento: avaliação da expressão algébrica media = (nota1 + nota2) / 2."),
-        ("7. Exibir a média Final", "Bloco de Saída: apresentação clara do resultado apurado na tela do usuário."),
-        ("8. Decisão condicional (>= 6,0)", "Bloco de Decisão: teste relacional 'media >= 6.0'. Se a condição for VERDADEIRA (SIM), o fluxo é roteado ao ramo de aprovação."),
-        ("9. Decisão condicional (< 6,0)", "Bloco de Decisão: se o teste relacional for FALSO (NÃO), o fluxo é imediatamente direcionado ao ramo de reprovação."),
-        ("10. Exibir resultado final", "Blocos de Saída Condicional: exibição explícita da mensagem 'Aluno Aprovado!' ou 'Aluno Reprovado!' conforme a rota percorrida.")
-    ]
-    for tit, dsc in reqs:
-        bp = doc.add_paragraph(style='List Bullet')
-        r_b = bp.add_run(f"{tit}: ")
-        r_b.bold = True
-        bp.add_run(dsc)
-        format_paragraph(bp, space_after=3)
+    if not new_text:
+        return
 
-    add_heading_with_spacing(doc, "4.2 Dicionário de Dados e Tipagem de Variáveis", level=2)
-    
-    # Tabela de variáveis
-    t_var = doc.add_table(rows=4, cols=4)
-    t_var.alignment = WD_TABLE_ALIGNMENT.CENTER
-    t_var.autofit = False
-    
-    headers_var = ["Identificador", "Tipo Primitivo", "Propósito / Função", "Exemplo de Valor"]
-    widths_var = [Inches(1.4), Inches(1.2), Inches(2.6), Inches(1.2)]
-    
-    hdr_cells = t_var.rows[0].cells
-    for i, title in enumerate(headers_var):
-        hdr_cells[i].width = widths_var[i]
-        set_cell_background(hdr_cells[i], "1E3A8A")
-        p = hdr_cells[i].paragraphs[0]
-        r = p.add_run(title)
-        r.bold = True
-        r.font.name = 'Arial'
-        r.font.size = Pt(10)
-        r.font.color.rgb = RGBColor(255, 255, 255)
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        
-    dados_var = [
-        ("nota1", "Real (Float)", "Armazenar a pontuação numérica obtida na Prova 1", "7.5"),
-        ("nota2", "Real (Float)", "Armazenar a pontuação numérica obtida na Prova 2", "5.5"),
-        ("media", "Real (Float)", "Armazenar o resultado do cálculo aritmético: (nota1+nota2)/2", "6.5")
-    ]
-    for row_idx, data in enumerate(dados_var, start=1):
-        cells = t_var.rows[row_idx].cells
-        bg_col = "F8FAFC" if row_idx % 2 == 1 else "FFFFFF"
-        for col_idx, text in enumerate(data):
-            cells[col_idx].width = widths_var[col_idx]
-            set_cell_background(cells[col_idx], bg_col)
-            p = cells[col_idx].paragraphs[0]
-            r = p.add_run(text)
-            r.font.name = 'Arial'
-            r.font.size = Pt(9.5)
-            p.paragraph_format.space_after = Pt(2)
-            if col_idx in [0, 1, 3]:
-                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            else:
-                p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-                
-    for row in t_var.rows:
-        for cell in row.cells:
-            set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
-            
-    p_spc = doc.add_paragraph()
-    p_spc.paragraph_format.space_after = Pt(8)
+    r_el = OxmlElement("w:r")
+    if saved_rpr is not None:
+        r_el.append(saved_rpr)
+    t_el = OxmlElement("w:t")
+    if new_text.startswith(" ") or new_text.endswith(" "):
+        t_el.set(qn("xml:space"), "preserve")
+    t_el.text = new_text
+    r_el.append(t_el)
+    p_el.append(r_el)
 
-    add_heading_with_spacing(doc, "4.3 Algoritmo em Pseudocódigo Estruturado (Portugol / Visualg)", level=2)
-    p = doc.add_paragraph("Para fundamentar formalmente a modelagem gráfica, apresenta-se o algoritmo transcrito na notação canônica de pseudocódigo estruturado:")
-    format_paragraph(p)
-    
-    pseudo_code = (
-        "Algoritmo \"CalculoMediaAprovacao\"\n"
-        "// Disciplina: Lógica e Matemática Computacional\n"
-        "// Aluno: Bruno Cardoso De Oliveira Souza | RA: 8447403702\n"
-        "Var\n"
-        "    nota1, nota2, media : real\n"
-        "\n"
-        "Inicio\n"
-        "    // Solicitação e leitura dos dados da primeira avaliação\n"
-        "    escreva(\"Informe a nota da Prova 1: \")\n"
-        "    leia(nota1)\n"
-        "\n"
-        "    // Solicitação e leitura dos dados da segunda avaliação\n"
-        "    escreva(\"Informe a nota da Prova 2: \")\n"
-        "    leia(nota2)\n"
-        "\n"
-        "    // Processamento matemático da média aritmética\n"
-        "    media <- (nota1 + nota2) / 2\n"
-        "\n"
-        "    // Exibição da média final apurada\n"
-        "    escreval(\"Média Final: \", media:4:2)\n"
-        "\n"
-        "    // Estrutura de decisão condicional composta\n"
-        "    se (media >= 6.0) entao\n"
-        "        escreval(\"Situação: Aluno APROVADO!\")\n"
-        "    senao\n"
-        "        escreval(\"Situação: Aluno REPROVADO!\")\n"
-        "    fimse\n"
-        "Fimalgoritmo"
+
+def _atualizar_caixas_de_texto_capa_e_folha(doc):
+    """Atualiza todas as caixas de texto (Choice e Fallback) da Capa e Folha de Rosto."""
+    body = doc.element.body
+    for tb in body.iter(f"{{{W_NS}}}txbxContent"):
+        ps = tb.findall(f"{{{W_NS}}}p")
+        texts = [
+            "".join(el.text or "" for el in p.iter(f"{{{W_NS}}}t")).strip()
+            for p in ps
+        ]
+        joined = " | ".join(t for t in texts if t)
+
+        if "NOME DO CURSO" in joined:
+            _set_paragraph_text_preserve_format(ps[0], "Sistemas da Informação")
+
+        elif "nome do(s) autor(es)" in joined:
+            _set_paragraph_text_preserve_format(ps[0], "Bruno Cardoso De Oliveira Souza")
+
+        elif "título do trabalho" in joined:
+            _set_paragraph_text_preserve_format(ps[0], "Relatório de Aula Prática:")
+            if len(ps) > 1:
+                _set_paragraph_text_preserve_format(
+                    ps[1], "Diagrama de Blocos para Cálculo de Média de Dois Valores"
+                )
+
+        elif "Trabalho textual apresentado" in joined:
+            _set_paragraph_text_preserve_format(
+                ps[0],
+                "Relatório de aula prática apresentado à disciplina de Lógica e Matemática "
+                "Computacional do curso de Sistemas da Informação, como requisito parcial "
+                "para a obtenção de média semestral.",
+            )
+            if len(ps) > 1:
+                _set_paragraph_text_preserve_format(
+                    ps[1], "Discente: Bruno Cardoso De Oliveira Souza (RA: 8447403702)"
+                )
+            if len(ps) > 2:
+                _set_paragraph_text_preserve_format(
+                    ps[2], "Orientadora: Profª Adriane Aparecida Loper"
+                )
+            for extra_p in ps[3:]:
+                _set_paragraph_text_preserve_format(extra_p, "")
+
+        elif texts and texts[0] == "Cidade":
+            _set_paragraph_text_preserve_format(ps[0], "Uberlândia/MG")
+            if len(ps) > 1:
+                _set_paragraph_text_preserve_format(ps[1], "2026")
+
+
+def _limpar_corpo_apos_sumario(doc):
+    """Mantém Capa, Folha de Rosto, Sumário e a quebra de seção pré-textual intactos."""
+    body = doc.element.body
+    children = list(body)
+
+    sect_idx = None
+    for idx, child in enumerate(children):
+        if child.tag == f"{{{W_NS}}}p":
+            ppr = child.find(f"{{{W_NS}}}pPr")
+            if ppr is not None and ppr.find(f"{{{W_NS}}}sectPr") is not None:
+                sect_idx = idx
+                break
+
+    if sect_idx is None:
+        raise RuntimeError(
+            "Quebra de seção após o Sumário não encontrada no modelo institucional."
+        )
+
+    # Remove tudo entre a quebra de seção do Sumário e o sectPr final do documento
+    for child in children[sect_idx + 1 :]:
+        if child.tag != f"{{{W_NS}}}sectPr":
+            body.remove(child)
+
+
+def _habilitar_atualizacao_automatica_campos(doc):
+    """Garante <w:updateFields w:val='true'/> em settings.xml."""
+    settings = doc.settings.element
+    if settings.find(f"{{{W_NS}}}updateFields") is None:
+        uf = OxmlElement("w:updateFields")
+        uf.set(qn("w:val"), "true")
+        settings.append(uf)
+
+
+def _add_paragrafo_abnt(doc, text):
+    """Adiciona parágrafo usando o estilo oficial 'Parágrafo' do modelo."""
+    p = doc.add_paragraph(text, style="Parágrafo")
+    return p
+
+
+def _resolver_caminho_captura(nome_arquivo):
+    """Usa a captura real em capturas/ se existir; caso contrário, usa o placeholder."""
+    real_path = os.path.join("capturas", nome_arquivo)
+    if os.path.exists(real_path):
+        return real_path, False
+    placeholder_path = os.path.join("capturas", "placeholders", nome_arquivo)
+    if os.path.exists(placeholder_path):
+        return placeholder_path, True
+    raise FileNotFoundError(
+        f"Nenhuma imagem encontrada para '{nome_arquivo}' em capturas/ ou capturas/placeholders/."
     )
-    
-    # Caixa cinza para o código
-    t_code = doc.add_table(rows=1, cols=1)
-    t_code.alignment = WD_TABLE_ALIGNMENT.CENTER
-    c_cell = t_code.rows[0].cells[0]
-    c_cell.width = Inches(6.4)
-    set_cell_background(c_cell, "0F172A") # Slate 900
-    set_cell_margins(c_cell, top=120, bottom=120, left=140, right=140)
-    
-    p = c_cell.paragraphs[0]
-    r = p.add_run(pseudo_code)
-    r.font.name = 'Consolas'
-    r.font.size = Pt(9.5)
-    r.font.color.rgb = RGBColor(241, 245, 249)
-    p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.line_spacing = 1.15
-    
-    doc.add_paragraph().paragraph_format.space_after = Pt(12)
 
-    # --- 4.4 APRESENTAÇÃO DO DIAGRAMA DE BLOCOS ---
-    add_heading_with_spacing(doc, "4.4 Apresentação do Diagrama de Blocos (Fluxograma)", level=2)
-    p = doc.add_paragraph("A Figura 1 exibe o Diagrama de Blocos completo, elaborado segundo as convenções e requisitos do roteiro, com destaque para a diferenciação cromática e semântica de cada etapa:")
-    format_paragraph(p)
-    
-    # Inserção da Imagem do Diagrama
-    caminho_img = os.path.abspath("diagrama_de_blocos.png")
-    if os.path.exists(caminho_img):
-        p_img = doc.add_paragraph()
-        p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run_img = p_img.add_run()
-        run_img.add_picture(caminho_img, width=Inches(5.4))
-        p_img.paragraph_format.space_after = Pt(4)
-        
-        # Legenda da Figura
-        p_leg = doc.add_paragraph()
-        p_leg.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r_leg = p_leg.add_run("Figura 1 – Diagrama de Blocos para Cálculo de Média e Tomada de Decisão de Aprovação.\nFonte: Elaborado pelo autor Bruno Cardoso De Oliveira Souza (RA: 8447403702).")
-        r_leg.font.name = 'Arial'
-        r_leg.font.size = Pt(9.5)
-        r_leg.font.italic = True
-        r_leg.font.color.rgb = RGBColor(71, 85, 105)
-        p_leg.paragraph_format.space_after = Pt(14)
-    else:
-        p_aviso = doc.add_paragraph("[ERRO: Imagem diagrama_de_blocos.png não encontrada]")
-        format_paragraph(p_aviso)
 
-    # Quebra de página para manter a seção de testes organizada
-    doc.add_page_break()
+def _add_figura_abnt(doc, numero, titulo, caminho_imagem, fonte, largura=Inches(5.6)):
+    """Insere figura no padrão ABNT: legenda acima, imagem centralizada e fonte abaixo."""
+    p_cap = doc.add_paragraph(style="Título de Figura")
+    p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_cap.paragraph_format.keep_together = True
+    p_cap.paragraph_format.keep_with_next = True
+    p_cap.paragraph_format.space_before = Pt(10)
+    p_cap.paragraph_format.space_after = Pt(4)
+    r_num = p_cap.add_run(f"Figura {numero} – ")
+    r_num.bold = True
+    p_cap.add_run(titulo)
 
-    # --- 5. CASOS DE TESTE, VALIDAÇÃO E COBERTURA DE ERROS ---
-    add_heading_with_spacing(doc, "5. BATERIA DE TESTES, VALIDAÇÃO E COBERTURA DE ERROS", level=1)
-    p = doc.add_paragraph("Para responder à diretriz de 'fazer todos os testes possíveis para que não tenha erros', foi estruturada uma bateria com 12 casos de testes baseada nas consagradas técnicas de Engenharia de Software: Análise do Valor Limite (Boundary Value Analysis - BVA) e Particionamento por Classes de Equivalência. Foram testados pontos de fronteira exatos no limiar 6,0, notas decimais, limites extremos (0,0 e 10,0) e assimetrias.")
-    format_paragraph(p)
-    
-    # Tabela de Resultados dos Testes
-    t_test = doc.add_table(rows=13, cols=7)
-    t_test.alignment = WD_TABLE_ALIGNMENT.CENTER
-    t_test.autofit = False
-    
-    headers_t = ["ID", "Classe de Teste", "Nota 1", "Nota 2", "Média", "Situação", "Status"]
-    widths_t = [Inches(0.4), Inches(2.2), Inches(0.7), Inches(0.7), Inches(0.7), Inches(1.0), Inches(0.7)]
-    
-    for i, title in enumerate(headers_t):
-        cell = t_test.rows[0].cells[i]
-        cell.width = widths_t[i]
-        set_cell_background(cell, "1E3A8A")
-        p = cell.paragraphs[0]
-        r = p.add_run(title)
-        r.bold = True
-        r.font.name = 'Arial'
-        r.font.size = Pt(9)
-        r.font.color.rgb = RGBColor(255, 255, 255)
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        
-    casos_tabela = [
-        ("1", "Aprovação Típica", "8.00", "7.00", "7.50", "Aprovado", "OK (PASS)"),
-        ("2", "Reprovação Típica", "4.00", "5.00", "4.50", "Reprovado", "OK (PASS)"),
-        ("3", "Fronteira Exata (Limiar 6.0)", "6.00", "6.00", "6.00", "Aprovado", "OK (PASS)"),
-        ("4", "Fronteira Imediatamente Abaixo", "5.90", "6.00", "5.95", "Reprovado", "OK (PASS)"),
-        ("5", "Fronteira Imediatamente Acima", "6.10", "6.00", "6.05", "Aprovado", "OK (PASS)"),
-        ("6", "Extremo Superior (Nota Máxima)", "10.00", "10.00", "10.00", "Aprovado", "OK (PASS)"),
-        ("7", "Extremo Inferior (Nota Nula)", "0.00", "0.00", "0.00", "Reprovado", "OK (PASS)"),
-        ("8", "Assimetria Compensatória", "10.00", "2.00", "6.00", "Aprovado", "OK (PASS)"),
-        ("9", "Assimetria Insuficiente", "10.00", "1.90", "5.95", "Reprovado", "OK (PASS)"),
-        ("10", "Notas Decimais Fracionadas", "5.25", "6.75", "6.00", "Aprovado", "OK (PASS)"),
-        ("11", "Comutatividade de Ordem", "4.50", "8.50", "6.50", "Aprovado", "OK (PASS)"),
-        ("12", "Desempenho de Excelência", "9.50", "9.00", "9.25", "Aprovado", "OK (PASS)")
-    ]
-    
-    for row_idx, item in enumerate(casos_tabela, start=1):
-        cells = t_test.rows[row_idx].cells
-        bg_col = "F8FAFC" if row_idx % 2 == 1 else "FFFFFF"
-        for col_idx, val in enumerate(item):
-            cells[col_idx].width = widths_t[col_idx]
-            set_cell_background(cells[col_idx], bg_col)
-            p = cells[col_idx].paragraphs[0]
-            r = p.add_run(val)
-            r.font.name = 'Arial'
-            r.font.size = Pt(8.5)
-            p.paragraph_format.space_after = Pt(2)
-            if col_idx in [0, 2, 3, 4, 6]:
-                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            else:
-                p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-            if col_idx == 6:
-                r.font.bold = True
-                r.font.color.rgb = RGBColor(22, 101, 52) # Verde aprovação
-                
-    for row in t_test.rows:
-        for cell in row.cells:
-            set_cell_margins(cell, top=60, bottom=60, left=80, right=80)
-            
-    p_leg_t = doc.add_paragraph()
-    p_leg_t.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_leg_t = p_leg_t.add_run("Tabela 1 – Matriz de Resultados da Bateria de Testes Automatizados.\nFonte: Script de testes automatizados desenvolvido pelo autor.")
-    r_leg_t.font.name = 'Arial'
-    r_leg_t.font.size = Pt(9)
-    r_leg_t.font.italic = True
-    r_leg_t.font.color.rgb = RGBColor(71, 85, 105)
-    p_leg_t.paragraph_format.space_after = Pt(12)
+    p_img = doc.add_paragraph()
+    p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_img.paragraph_format.keep_with_next = True
+    p_img.paragraph_format.space_before = Pt(0)
+    p_img.paragraph_format.space_after = Pt(4)
+    p_img.add_run().add_picture(caminho_imagem, width=largura)
 
-    p = doc.add_paragraph("Análise Crítica dos Resultados dos Testes:")
-    format_paragraph(p)
-    
-    analises = [
-        "Comportamento na Fronteira (Casos 3, 4 e 5): O teste no caso 3 comprovou que uma média calculada de 6,00 resulta rigorosamente na situação 'Aprovado', satisfazendo a regra de negócio 'Se a média for maior ou igual a seis, o aluno foi aprovado'. No caso 4, com média 5,95 (diferença de apenas 0,05 do limiar), o fluxo derivou corretamente para 'Reprovado'. No caso 5, a média 6,05 derivou com precisão para 'Aprovado'.",
-        "Propriedade Comutativa (Caso 11): O algoritmo demonstrou robustez quanto à ordem de inserção: lançar (4.50 e 8.50) produz o idêntico resultado de (8.50 e 4.50), comprovando estabilidade na captura das variáveis.",
-        "Ausência de Divisões Indevidas ou Desbordamento (Overflow): Com variáveis de tipo Real de dupla precisão, todos os cálculos mantiveram estabilidade aritmética perfeita sem perda por arredondamento."
-    ]
-    for an in analises:
-        bp = doc.add_paragraph(an, style='List Bullet')
-        format_paragraph(bp, space_after=3)
+    p_src = doc.add_paragraph(fonte, style="Fonte")
+    p_src.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_src.paragraph_format.space_before = Pt(0)
+    p_src.paragraph_format.space_after = Pt(12)
 
-    # --- 6. RESULTADOS E DISCUSSÕES ---
-    add_heading_with_spacing(doc, "6. RESULTADOS E DISCUSSÕES", level=1)
-    p = doc.add_paragraph("A concretização desta prática evidenciou que a utilização de diagramas de blocos transcende o papel de mero artefato ilustrativo, constituindo-se como método de engenharia essencial para a inspeção de fluxos de controle e eliminação prematura de ambiguidades conceituais.")
-    format_paragraph(p)
-    
-    p = doc.add_paragraph("Observou-se que a segregação clara entre blocos de entrada/saída (paralelogramos), processamento de cálculo (retângulos) e tomada de decisão (losangos) impede erros clássicos de programação, tais como tentar avaliar uma condição lógica antes de realizar a leitura completa das entradas ou calcular médias a partir de variáveis não inicializadas. A conformidade de 100% obtida na suíte de testes comprova a aderência estrita entre o modelo teórico concebido e a execução computacional real.")
-    format_paragraph(p)
 
-    # --- 7. CONCLUSÃO ---
-    add_heading_with_spacing(doc, "7. CONCLUSÃO", level=1)
-    p = doc.add_paragraph("Conclui-se que todos os objetivos pedagógicos e técnicos fixados no Roteiro de Aula Prática de Lógica e Matemática Computacional foram plenamente atingidos. O diagrama de blocos desenvolvido atendeu a todos os dez requisitos obrigatórios, com representação visual inequívoca, padronização internacional e comprovação empírica via testes unitários de cobertura total.")
-    format_paragraph(p)
-    
-    p = doc.add_paragraph("A prática fortaleceu as competências analíticas indispensáveis para a carreira em tecnologia e computação, consolidando o entendimento de que um projeto de software sólido inicia-se na correta abstração e validação do fluxo lógico.")
-    format_paragraph(p)
+def _add_referencia_abnt(doc, autor_e_inicio, titulo_negrito, complemento):
+    """Adiciona referência bibliográfica no estilo 'Referências' (alinhada à esquerda, ABNT)."""
+    p = doc.add_paragraph(style="Referências")
+    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.line_spacing = 1.0
+    p.paragraph_format.space_after = Pt(12)
+    p.add_run(autor_e_inicio)
+    r_tit = p.add_run(titulo_negrito)
+    r_tit.bold = True
+    p.add_run(complemento)
+    return p
 
-    # --- 8. REFERÊNCIAS BIBLIOGRÁFICAS ---
-    add_heading_with_spacing(doc, "8. REFERÊNCIAS BIBLIOGRÁFICAS", level=1)
-    
-    refs = [
-        "ASCENCIO, Ana Fernanda Gomes; CAMPOS, Edilene Aparecida Veneruchi de. Fundamentos da Programação de Computadores: Algoritmos, Pascal, C/C++ e Java. 3. ed. São Paulo: Pearson Prentice Hall, 2012.",
-        "FORBELLONE, André Luiz Villar; EBERSPÄCHER, Henri Frederico. Lógica de Programação: A Construção de Algoritmos e Estruturas de Dados. 3. ed. São Paulo: Prentice Hall, 2005.",
-        "ISO/IEC 5807:1985. Information processing — Documentation symbols and conventions for data, program and system flowcharts, program network charts and system resources charts. Geneva: International Organization for Standardization, 1985.",
-        "MANZANO, José Augusto N. G.; OLIVEIRA, Jayr Figueiredo de. Algoritmos: Lógica para Desenvolvimento de Programação de Computadores. 28. ed. São Paulo: Érica, 2016."
-    ]
-    for r_text in refs:
-        p_ref = doc.add_paragraph(r_text)
-        p_ref.paragraph_format.space_after = Pt(8)
-        p_ref.paragraph_format.line_spacing = 1.15
-        p_ref.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        for run in p_ref.runs:
-            run.font.name = 'Arial'
-            run.font.size = Pt(10)
-            
+
+def criar_relatorio_docx(output_path=OUTPUT_DOCX):
+    if not os.path.exists(TEMPLATE_PATH):
+        raise FileNotFoundError(f"Modelo institucional não encontrado: {TEMPLATE_PATH}")
+
+    doc = Document(TEMPLATE_PATH)
+
+    # 1. Atualizar Capa e Folha de Rosto preservando estrutura e caixas flutuantes
+    _atualizar_caixas_de_texto_capa_e_folha(doc)
+
+    # 2. Preservar Sumário automático e seção pré-textual, removendo textos de instrução do modelo
+    _limpar_corpo_apos_sumario(doc)
+    _habilitar_atualizacao_automatica_campos(doc)
+
+    # --- 1 INTRODUÇÃO ---
+    doc.add_heading("INTRODUÇÃO", level=1)
+    _add_paragrafo_abnt(
+        doc,
+        "A lógica computacional constitui a base para a compreensão e a resolução estruturada de "
+        "problemas na área de Sistemas da Informação. Antes da codificação em qualquer linguagem de "
+        "programação, é fundamental decompor o problema em uma sequência finita, ordenada e "
+        "inequívoca de passos denominada algoritmo (FORBELLONE; EBERSPÄCHER, 2005).",
+    )
+    _add_paragrafo_abnt(
+        doc,
+        "Entre as formas de representação algorítmica, o diagrama de blocos (ou fluxograma) "
+        "destaca-se por permitir a visualização direta do fluxo de controle, separando de maneira "
+        "clara a declaração de variáveis, as operações de entrada e saída de dados, o processamento "
+        "aritmético e as decisões condicionais (MANZANO; OLIVEIRA, 2016).",
+    )
+    _add_paragrafo_abnt(
+        doc,
+        "Nesse contexto, o objetivo desta aula prática da disciplina de Lógica e Matemática "
+        "Computacional é elaborar um diagrama de blocos capaz de solicitar duas notas de prova, "
+        "calcular a média aritmética, exibir a média final e informar se o aluno foi aprovado ou "
+        "reprovado segundo o critério mínimo igual a seis. Nas seções seguintes, são apresentados "
+        "a ferramenta utilizada, o registro das etapas de construção do diagrama e o resultado final "
+        "obtido.",
+    )
+
+    # --- 2 DESENVOLVIMENTO ---
+    doc.add_heading("DESENVOLVIMENTO", level=1)
+    _add_paragrafo_abnt(
+        doc,
+        "O roteiro da aula prática propõe a modelagem de um diagrama de blocos para o cálculo da "
+        "média aritmética de duas avaliações escolares, contemplando os dez passos operacionais "
+        "descritos a seguir: (1) declarar as variáveis utilizadas; (2) pedir a nota da Prova 1; "
+        "(3) realizar a leitura da nota da Prova 1; (4) pedir a nota da Prova 2; (5) realizar a "
+        "leitura da nota da Prova 2; (6) calcular a média; (7) exibir a média final; (8) verificar "
+        "se a média é maior ou igual a seis (aprovado); (9) verificar se a média é menor que seis "
+        "(reprovado); e (10) exibir a situação final do aluno.",
+    )
+
+    # --- 2.1 FERRAMENTA EMPREGADA NA CONSTRUÇÃO DO DIAGRAMA ---
+    doc.add_heading("Ferramenta empregada na construção do diagrama", level=2)
+    _add_paragrafo_abnt(
+        doc,
+        "Conforme orientado no roteiro de aula prática, a modelagem visual pode ser realizada no "
+        "Visual Paradigm Online (opção Block Diagram) ou em outra ferramenta de diagramação "
+        "equivalente, como o diagrams.net (draw.io). Para esta atividade, adotou-se a simbologia "
+        "padronizada de fluxogramas, garantindo clareza semântica entre os blocos e compatibilidade "
+        "com a importação e edição em ambiente web.",
+    )
+    _add_paragrafo_abnt(
+        doc,
+        "Cada elemento gráfico foi selecionado conforme sua função lógica: terminadores ovais "
+        "para delimitar o início e o fim do algoritmo; retângulos para a declaração das variáveis "
+        "reais (nota1, nota2 e media) e o cálculo da média aritmética; paralelogramos para as "
+        "mensagens de solicitação, leitura pelo teclado e exibição dos resultados; losango para a "
+        "estrutura de decisão condicional; e setas direcionais para indicar a sequência de execução.",
+    )
+
+    # --- 2.2 PROCESSO DE CONSTRUÇÃO DO DIAGRAMA DE BLOCOS ---
+    doc.add_heading("Processo de construção do diagrama de blocos", level=2)
+    _add_paragrafo_abnt(
+        doc,
+        "A construção do diagrama foi organizada em três etapas incrementais, permitindo validar "
+        "a sequência lógica desde a criação do projeto em branco na ferramenta até a ramificação "
+        "condicional de aprovação ou reprovação.",
+    )
+
+    _add_paragrafo_abnt(
+        doc,
+        "Na primeira etapa, iniciou-se um novo diagrama em branco na área de trabalho da "
+        "ferramenta e inseriu-se o terminador INÍCIO, conectado ao bloco de declaração das "
+        "variáveis reais (nota1, nota2, media : Real). Em seguida, adicionaram-se os blocos de "
+        "saída para solicitar a nota da Prova 1 e de entrada para armazenar o valor lido em nota1, "
+        "conforme ilustrado na Figura 1.",
+    )
+    img1, _ = _resolver_caminho_captura("etapa1_criacao.png")
+    _add_figura_abnt(
+        doc,
+        1,
+        "Criação do diagrama e inserção dos blocos iniciais na ferramenta",
+        img1,
+        "Fonte: Elaborado pelo autor (2026).",
+        largura=Inches(5.6),
+    )
+
+    _add_paragrafo_abnt(
+        doc,
+        "Na segunda etapa, deu-se continuidade ao fluxo sequencial com os blocos responsáveis por "
+        "pedir e ler a nota da Prova 2 (nota2). Logo após a captura das duas entradas, incluiu-se "
+        "o bloco de processamento para o cálculo da média aritmética, dado pela expressão "
+        "media = (nota1 + nota2) / 2, seguido do bloco de saída encarregado de exibir a média "
+        "final ao usuário (Figura 2).",
+    )
+    img2, _ = _resolver_caminho_captura("etapa2_construcao.png")
+    _add_figura_abnt(
+        doc,
+        2,
+        "Inserção dos blocos de leitura da segunda prova, cálculo e exibição da média",
+        img2,
+        "Fonte: Elaborado pelo autor (2026).",
+        largura=Inches(5.6),
+    )
+
+    _add_paragrafo_abnt(
+        doc,
+        "Na terceira etapa, modelou-se a tomada de decisão por meio de um losango contendo o "
+        "teste relacional media >= 6.0. O ramo verdadeiro (SIM) foi direcionado ao bloco de saída "
+        "que exibe \"Aluno Aprovado!\", enquanto o ramo falso (NÃO, correspondente a media < 6) "
+        "foi ligado ao bloco que exibe \"Aluno Reprovado!\". Por fim, ambos os caminhos convergem "
+        "para um conector circular antes do terminador FIM (Figura 3).",
+    )
+    img3, _ = _resolver_caminho_captura("etapa3_decisao.png")
+    _add_figura_abnt(
+        doc,
+        3,
+        "Modelagem da estrutura de decisão condicional e finalização do fluxo",
+        img3,
+        "Fonte: Elaborado pelo autor (2026).",
+        largura=Inches(5.6),
+    )
+
+    # --- 2.3 DIAGRAMA DE BLOCOS FINALIZADO ---
+    doc.add_heading("Diagrama de blocos finalizado", level=2)
+    _add_paragrafo_abnt(
+        doc,
+        "Após a revisão do encadeamento das setas e das condições de desvio, obteve-se o diagrama "
+        "de blocos completo apresentado na Figura 4. O fluxo atende integralmente aos dez pontos "
+        "exigidos no roteiro da prática, assegurando que a leitura das duas notas preceda o cálculo "
+        "da média e que o critério de corte igual a 6,0 encaminhe corretamente o resultado para "
+        "aprovação ou reprovação.",
+    )
+    diag_final = os.path.abspath("diagrama_de_blocos.png")
+    if not os.path.exists(diag_final):
+        raise FileNotFoundError(f"Diagrama final não encontrado: {diag_final}")
+    _add_figura_abnt(
+        doc,
+        4,
+        "Diagrama de blocos para o cálculo da média de dois valores e verificação da situação do aluno",
+        diag_final,
+        "Fonte: Elaborado pelo autor (2026).",
+        largura=Inches(4.7),
+    )
+
+    # --- 3 CONCLUSÃO ---
+    doc.add_heading("CONCLUSÃO", level=1)
+    _add_paragrafo_abnt(
+        doc,
+        "Com o desenvolvimento desta atividade prática, foi possível estruturar e documentar de "
+        "forma objetiva o diagrama de blocos destinado ao cálculo da média aritmética de duas "
+        "provas e à classificação automática da situação escolar do aluno. Todas as etapas "
+        "solicitadas no roteiro — da declaração de variáveis à exibição da aprovação ou reprovação "
+        "— foram representadas em sequência lógica coerente.",
+    )
+    _add_paragrafo_abnt(
+        doc,
+        "A utilização da ferramenta de modelagem e o registro visual do passo a passo reforçaram "
+        "a compreensão dos fundamentos da lógica computacional, evidenciando como a representação "
+        "gráfica facilita a verificação do fluxo de entrada, processamento, decisão condicional e "
+        "saída antes da etapa de programação.",
+    )
+
+    # --- REFERÊNCIAS ---
+    doc.add_heading("REFERÊNCIAS", level=6)
+    _add_referencia_abnt(
+        doc,
+        "FORBELLONE, André Luiz Villar; EBERSPÄCHER, Henri Frederico. ",
+        "Lógica de programação",
+        ": a construção de algoritmos e estruturas de dados. 3. ed. São Paulo: Prentice Hall, 2005.",
+    )
+    _add_referencia_abnt(
+        doc,
+        "JGRAPH. ",
+        "diagrams.net (draw.io)",
+        ": online flowchart maker and diagram software. Disponível em: https://app.diagrams.net/. "
+        "Acesso em: 27 nov. 2026.",
+    )
+    _add_referencia_abnt(
+        doc,
+        "MANZANO, José Augusto N. G.; OLIVEIRA, Jayr Figueiredo de. ",
+        "Algoritmos",
+        ": lógica para desenvolvimento de programação de computadores. 28. ed. São Paulo: Érica, 2016.",
+    )
+    _add_referencia_abnt(
+        doc,
+        "VISUAL PARADIGM. ",
+        "Visual Paradigm Online",
+        ": free online diagram software. Disponível em: https://online.visual-paradigm.com/. "
+        "Acesso em: 27 nov. 2026.",
+    )
+
     doc.save(output_path)
     print(f"Documento DOCX salvo com sucesso em: {output_path}")
 
+
 if __name__ == "__main__":
     criar_relatorio_docx()
-

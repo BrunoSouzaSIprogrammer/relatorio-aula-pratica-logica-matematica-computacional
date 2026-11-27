@@ -234,8 +234,8 @@ def draw_flowchart(output_path="diagrama_de_blocos.png"):
     # RAMIFICAÇÕES:
     # Esquerda: SIM (Aprovado)
     # Direita: NÃO (Reprovado)
-    offset_x = 280 * SCALE
-    y_situacao = 1040 * SCALE
+    offset_x = 340 * SCALE
+    y_situacao = 1045 * SCALE
     
     cx_sim = CX - offset_x
     cx_nao = CX + offset_x
@@ -248,10 +248,17 @@ def draw_flowchart(output_path="diagrama_de_blocos.png"):
                    (cx_sim - 6*SCALE, y_situacao - 41*SCALE), 
                    (cx_sim + 6*SCALE, y_situacao - 41*SCALE)], fill=(22, 163, 74, 255))
     
-    # Badge "SIM (Verdadeiro)"
-    sim_badge_box = [cx_sim + 30*SCALE, y_decis - 24*SCALE, cx_sim + 160*SCALE, y_decis + 2*SCALE]
-    draw.rounded_rectangle(sim_badge_box, radius=4*SCALE, fill=(220, 252, 231, 255), outline=(22, 163, 74, 255), width=SCALE)
-    draw.text((cx_sim + 40*SCALE, y_decis - 20*SCALE), "SIM (media >= 6)", font=font_label, fill=(22, 163, 74, 255))
+    # Badge "SIM (media >= 6)" posicionado fora do losango, acima do ramo esquerdo
+    sim_label = "SIM (media >= 6)"
+    sb = draw.textbbox((0, 0), sim_label, font=font_label)
+    sw_lbl, sh_lbl = sb[2] - sb[0], sb[3] - sb[1]
+    pad_x, pad_y = 10 * SCALE, 6 * SCALE
+    sim_x1 = CX - w_dec//2 - 8*SCALE
+    sim_x0 = sim_x1 - (sw_lbl + 2 * pad_x)
+    sim_y1 = y_decis - 8*SCALE
+    sim_y0 = sim_y1 - (sh_lbl + 2 * pad_y)
+    draw.rounded_rectangle([sim_x0, sim_y0, sim_x1, sim_y1], radius=4*SCALE, fill=(220, 252, 231, 255), outline=(22, 163, 74, 255), width=SCALE)
+    draw.text((sim_x0 + pad_x - sb[0], sim_y0 + pad_y - sb[1]), sim_label, font=font_label, fill=(22, 163, 74, 255))
     
     # Linha para a direita (NÃO)
     pt_dec_right = (CX + w_dec//2, y_decis)
@@ -261,16 +268,22 @@ def draw_flowchart(output_path="diagrama_de_blocos.png"):
                    (cx_nao - 6*SCALE, y_situacao - 41*SCALE), 
                    (cx_nao + 6*SCALE, y_situacao - 41*SCALE)], fill=(220, 38, 38, 255))
     
-    # Badge "NÃO (Falso)"
-    nao_badge_box = [cx_nao - 160*SCALE, y_decis - 24*SCALE, cx_nao - 30*SCALE, y_decis + 2*SCALE]
-    draw.rounded_rectangle(nao_badge_box, radius=4*SCALE, fill=(254, 226, 226, 255), outline=(220, 38, 38, 255), width=SCALE)
-    draw.text((cx_nao - 150*SCALE, y_decis - 20*SCALE), "NÃO (media < 6)", font=font_label, fill=(220, 38, 38, 255))
+    # Badge "NÃO (media < 6)" posicionado fora do losango, acima do ramo direito
+    nao_label = "NÃO (media < 6)"
+    nb = draw.textbbox((0, 0), nao_label, font=font_label)
+    nw_lbl, nh_lbl = nb[2] - nb[0], nb[3] - nb[1]
+    nao_x0 = CX + w_dec//2 + 8*SCALE
+    nao_x1 = nao_x0 + (nw_lbl + 2 * pad_x)
+    nao_y1 = y_decis - 8*SCALE
+    nao_y0 = nao_y1 - (nh_lbl + 2 * pad_y)
+    draw.rounded_rectangle([nao_x0, nao_y0, nao_x1, nao_y1], radius=4*SCALE, fill=(254, 226, 226, 255), outline=(220, 38, 38, 255), width=SCALE)
+    draw.text((nao_x0 + pad_x - nb[0], nao_y0 + pad_y - nb[1]), nao_label, font=font_label, fill=(220, 38, 38, 255))
     
     # 10A. BLOCO APROVADO
-    draw_io(cx_sim, y_situacao, 380*SCALE, 66*SCALE, "Situação: APROVADO", 'Exibir: "Aluno Aprovado!"', C_APROV[0], C_APROV[1], "SAÍDA CONDICIONAL")
+    draw_io(cx_sim, y_situacao, 360*SCALE, 66*SCALE, "Situação: APROVADO", 'Exibir: "Aluno Aprovado!"', C_APROV[0], C_APROV[1], "SAÍDA CONDICIONAL")
     
     # 10B. BLOCO REPROVADO
-    draw_io(cx_nao, y_situacao, 380*SCALE, 66*SCALE, "Situação: REPROVADO", 'Exibir: "Aluno Reprovado!"', C_REPR[0], C_REPR[1], "SAÍDA CONDICIONAL")
+    draw_io(cx_nao, y_situacao, 360*SCALE, 66*SCALE, "Situação: REPROVADO", 'Exibir: "Aluno Reprovado!"', C_REPR[0], C_REPR[1], "SAÍDA CONDICIONAL")
     
     # Ponto de junção e FIM
     y_join = 1140 * SCALE
